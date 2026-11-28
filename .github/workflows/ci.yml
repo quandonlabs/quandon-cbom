@@ -1,0 +1,29 @@
+name: ci
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: quandon-cbom
+      - name: Check out the corpus
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/quandon-corpus
+          path: quandon-corpus
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        working-directory: quandon-cbom
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+      - name: Measure recall against the seeded corpus
+        working-directory: quandon-cbom
+        run: python3 scripts/measure_recall.py
+      - name: Tests
+        working-directory: quandon-cbom
+        run: |
+          if [ -n "$(find tests -name 'test_*.py' 2>/dev/null)" ]; then pip install pytest && pytest -q; else echo "No tests yet."; fi
